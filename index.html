@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tovar skaneri</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<style>
+  body{margin:0;padding:16px;font-family:system-ui,sans-serif;
+    background:var(--tg-theme-bg-color,#fff);color:var(--tg-theme-text-color,#17212b)}
+  h1{font-size:22px;margin:0 0 12px}
+  #reader{width:100%;border-radius:12px;overflow:hidden}
+  button{width:100%;padding:14px;margin-top:12px;border:0;border-radius:10px;font-size:16px;
+    background:var(--tg-theme-button-color,#0b7a5a);color:var(--tg-theme-button-text-color,#fff)}
+  #panel{margin-top:16px;border-top:4px solid var(--tg-theme-button-color,#0b7a5a);padding-top:12px}
+  dl{display:grid;grid-template-columns:auto 1fr;gap:8px 16px}
+  dt{opacity:.6} dd{margin:0}
+  [hidden]{display:none}
+</style>
+</head>
+<body>
+<h1>Tovar skaneri</h1>
+<p style="border:2px solid #d98200;border-radius:10px;padding:12px"><strong>Diqqat!</strong> Uzum Market topshirish punktidan qabul qilganingizdan so‘ng mahsulotga yopishtirilgan shtrix kodni tashlamang.</p>
+<div id="reader"></div>
+<button id="scan">Skanerlash</button>
+<p id="msg" role="status"></p>
+<section id="panel" hidden>
+  <img id="photo" alt="" style="width:100%;border-radius:12px">
+  <h2 id="name"></h2>
+  <dl id="info"></dl>
+  <button id="contact">Murojaat qilish</button>
+</section>
+
+<script>
+// 1) Murojaat qabul qiladigan Telegram username (@ belgisisiz)
+const USERNAME = "Mustafayev_Dilshod";
+
+// 2) Tovarlar: shtrix kod -> ma'lumot
+const PRODUCTS = {
+  "2000000000015": {nomi:"Soch feni (ko‘k)", rasm:"kok.jpg", malumot:{Rangi:"ko‘k", Komplekt:"Fen va 2 ta nasadka", Tavsif:"Sochni quritish va turmaklash uchun, qulay dastali fen."}},
+  "2000000000022": {nomi:"Soch feni (qizil)", rasm:"qizil.jpg", malumot:{Rangi:"qizil", Komplekt:"Fen va 2 ta nasadka", Tavsif:"Sochni quritish va turmaklash uchun, qulay dastali fen."}}
+};
+
+const tg = window.Telegram?.WebApp;
+tg?.ready(); tg?.expand();
+
+const $ = id => document.getElementById(id);
+const scanner = new Html5Qrcode("reader");
+let current = "", busy = false;
+
+function show(code){
+  current = code;
+  const p = PRODUCTS[code];
+  $("msg").textContent = "Shtrix kod: " + code;
+  $("name").textContent = p ? p.nomi : "Bu tovar ro‘yxatda yo‘q";
+  $("photo").hidden = !p;
+  if (p) { $("photo").src = p.rasm; $("photo").alt = p.nomi; }
+  $("info").replaceChildren();
+  for (const [k,v] of Object.entries(p ? p.malumot : {})) {
+    const dt = document.createElement("dt"), dd = document.createElement("dd");
+    dt.textContent = k; dd.textContent = v;
+    $("info").append(dt, dd);
+  }
+  $("panel").hidden = false;
+}
+
+$("scan").onclick = async () => {
+  if (busy) return;
+  busy = true;
+  $("scan").hidden = true; $("panel").hidden = true; $("msg").textContent = "Shtrix kodni kameraga tuting";
+  try {
+    await scanner.start({facingMode:"environment"}, {fps:10, qrbox:{width:260,height:140}},
+      async code => {
+        if (!busy) return;
+        busy = false;
+        await scanner.stop();
+        $("scan").hidden = false;
+        show(code);
+      });
+  } catch (e) {
+    busy = false;
+    $("scan").hidden = false;
+    $("msg").textContent = "Kamera ochilmadi. Kameraga ruxsat bering va qayta urinib ko‘ring.";
+  }
+};
+
+$("contact").onclick = () => {
+  const url = "https://t.me/" + USERNAME + "?text=" +
+    encodeURIComponent("Assalomu alaykum, shu tovar bo‘yicha murojaat: " + current);
+  tg?.initData ? tg.openTelegramLink(url) : window.open(url, "_blank");
+};
+
+// QR kod orqali ochilganda: ?c=KOD yoki Telegram startapp=KOD
+const start = new URLSearchParams(location.search).get("c") || tg?.initDataUnsafe?.start_param;
+if (start) show(start);
+</script>
+</body>
+</html>

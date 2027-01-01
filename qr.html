@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QR kodlar</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  body{font-family:system-ui,sans-serif;text-align:center;background:#fff;color:#000}
+  div.item{display:inline-block;margin:24px;break-inside:avoid}
+</style>
+</head>
+<body>
+<p id="msg"></p>
+<div class="item"><div id="kok"></div><p>Ko‘k fen</p></div>
+<div class="item"><div id="qizil"></div><p>Qizil fen</p></div>
+<script>
+if (!location.protocol.startsWith("http")) {
+  document.getElementById("msg").textContent = "Bu sahifani GitHub Pages’ga joylab, o‘sha yerdan oching.";
+} else {
+  for (const [id, code] of [["kok","2000000000015"],["qizil","2000000000022"]]) {
+    new QRCode(document.getElementById(id), {text: new URL("index.html?c=" + code, location.href).href, width:220, height:220});
+  }
+}
+</script>
+</body>
+</html>
